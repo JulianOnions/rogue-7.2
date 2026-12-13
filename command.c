@@ -665,10 +665,10 @@ call(void)
     }
     msg("Was called \"%s\"", elsewise);
     msg("Call it: ");
-    if (guess[wh] != NULL)
-	FREE(guess[wh]);
-    strcpy(prbuf, elsewise);
+    strcpy(prbuf, elsewise);		/* elsewise may be guess[wh] */
     if (get_str(prbuf, cw) == NORM) {
+	if (guess[wh] != NULL)
+	    FREE(guess[wh]);
 	guess[wh] = new(strlen(prbuf) + 1);
 	strcpy(guess[wh], prbuf);
     }
