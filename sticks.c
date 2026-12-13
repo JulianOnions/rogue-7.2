@@ -448,6 +448,20 @@ do_zap(NCURSES_BOOL gotdir)
 			}
 			ll = find_mons(m2,m1);
 			if (ll != NULL) {
+			    lt = THINGPTR(ll);
+			    /*
+			     * Let go of the hero if this was holding him,
+			     * as killed() does.
+			     */
+			    if (lt->t_type == 'F' || lt->t_type == 'd') {
+				player.t_flags &= ~ISHELD;
+				if (lt->t_type == 'F') {
+				    fung_hit = 0;
+				    monsters[mon_index('F')].m_stats.s_dmg =
+					"000d0";
+				}
+			    }
+			    free_list(lt->t_pack);	/* its loot goes too */
 			    detach(mlist,ll);
 			    discard(ll);
 			    mvwaddch(mw,m2,m1,' ');
