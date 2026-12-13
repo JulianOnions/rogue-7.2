@@ -24,16 +24,19 @@ extern int step_ok (char ch);
 
 runners(void)
 {
-    reg struct linked_list *item;
+    reg struct linked_list *item, *nitem;
     reg struct thing *tp;
 
-    for (item = mlist; item != NULL; item = next(item)) {
+    for (item = mlist; item != NULL; item = nitem) {
+	nitem = next(item);		/* item may be freed by do_chase */
 	tp = THINGPTR(item);
 	if (off(*tp, ISHELD) && on(*tp, ISRUN)) {
 	    if (off(*tp, ISSLOW) || tp->t_turn)
-		do_chase(tp);
+		if (do_chase(tp))
+		    continue;		/* monster stole and vanished */
 	    if (on(*tp, ISHASTE))
-		do_chase(tp);
+		if (do_chase(tp))
+		    continue;
 	    tp->t_turn ^= TRUE;
 	}
     }
@@ -82,14 +85,13 @@ do_chase(struct thing *th)
     if (!chase(th, &this)) {
 	if (ce(this, hero)) {
 	    isfight = TRUE;
-	    attack(th);
-	    return;
+	    return attack(th);	/* TRUE if th was removed */
 	}
 	else if (!(th->t_flags & (ISSTUCK | ISPARA)))
 	    stoprun = TRUE;
     }
     else if ((th->t_flags & (ISSTUCK | ISPARA)))
-	return;				/* if paralyzed or stuck */
+	return FALSE;			/* if paralyzed or stuck */
     mvwaddch(cw, th->t_pos.y, th->t_pos.x, th->t_oldch);
     sch = mvwinch(cw, ch_ret.y, ch_ret.x);
     if (rer != NULL && (rer->r_flags & ISDARK) && sch == FLOOR
@@ -109,6 +111,7 @@ do_chase(struct thing *th)
      */
     if (stoprun && ce(th->t_pos, *(th->t_dest)))
 	th->t_flags &= ~ISRUN;
+    return FALSE;
 }
 
 

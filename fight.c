@@ -134,6 +134,7 @@ fight(struct coord *mp, char mn, struct object *weap, NCURSES_BOOL thrown)
 attack(struct thing *mp)
 {
     reg char *mname;
+    reg bool gone = FALSE;		/* monster removed (stole and fled) */
     char *prname(char *who, NCURSES_BOOL upper);
 
     /*
@@ -142,9 +143,9 @@ attack(struct thing *mp)
      */
 
     if(pl_on(ISETHREAL))	/* ehtereal players cant be hit */
-	return;
+	return FALSE;
     if(mp->t_flags & ISPARA)	/* paralyzed monsters */
-	return;
+	return FALSE;
     running = FALSE;
     quiet = 0;
     isfight = TRUE;
@@ -227,6 +228,7 @@ attack(struct thing *mp)
 		    if (purse != lastpurse)
 			msg("Your purse feels lighter");
 		    removelist(&mp->t_pos,find_mons(mp->t_pos.y,mp->t_pos.x));
+		    gone = TRUE;	/* mp has been freed */
 		}
 		when 'N': {
 		    reg struct linked_list *list, *steal;
@@ -252,12 +254,13 @@ attack(struct thing *mp)
 			    break;
 			removelist(&mp->t_pos,
 			       find_mons(mp->t_pos.y,mp->t_pos.x));
+			gone = TRUE;	/* mp has been freed */
 			if (sobj->o_count > 1 && sobj->o_group == 0) {
 				reg int oc;
-				oc = sobj->o_count--;
+				oc = sobj->o_count;
 				sobj->o_count = 1;
 				msg("She stole %s!", inv_name(sobj, TRUE));
-				sobj->o_count = oc;
+				sobj->o_count = oc - 1;	/* one fewer left */
 				}
 			else {
 				msg("She stole %s!", inv_name(sobj, TRUE));
@@ -353,13 +356,14 @@ attack(struct thing *mp)
     }
     /*
      * Check to see if this is a regenerating monster and let it heal if
-     * it is.
+     * it is.  (Not if it has already been removed.)
      */
 
-    if (on(*mp, ISREGEN) && rnd(100) < 40)
+    if (!gone && on(*mp, ISREGEN) && rnd(100) < 40)
 	mp->t_stats.s_hpt++;
     flushout();			/* flush type ahead */
     count = 0;
+    return gone;
 }
 
 
